@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0b3d2e">
+<title>Pool Elimination</title>
+<style>
+  :root{
+    --felt:#0e5a3f; --felt-d:#0a3f2c; --wood:#5a3a22; --gold:#f5c542; --ink:#fff;
+    --bad:#e5484d;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;background:radial-gradient(circle at 50% 0%,var(--felt) 0%,var(--felt-d) 70%) fixed;color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;overscroll-behavior:none}
+  #app{max-width:520px;margin:0 auto;min-height:100%;padding:max(16px,env(safe-area-inset-top)) 16px max(20px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px}
+  h1{margin:6px 0 0;font-size:28px;letter-spacing:.5px;text-align:center}
+  h2{margin:0;font-size:22px;text-align:center}
+  .sub{text-align:center;opacity:.8;margin:0}
+  .card{background:rgba(0,0,0,.28);border:2px solid rgba(255,255,255,.08);border-radius:18px;padding:16px}
+  button{font:inherit;border:0;border-radius:14px;padding:14px 18px;font-weight:700;font-size:17px;color:#1a1200;background:var(--gold);cursor:pointer;box-shadow:0 4px 0 #b88f1a;transition:transform .05s}
+  button:active{transform:translateY(3px);box-shadow:0 1px 0 #b88f1a}
+  button.ghost{background:rgba(255,255,255,.12);color:#fff;box-shadow:none}
+  button.danger{background:var(--bad);color:#fff;box-shadow:0 4px 0 #9b2c30}
+  button:disabled{opacity:.4;pointer-events:none}
+  .row{display:flex;gap:8px}
+  input[type=text]{flex:1;min-width:0;font:inherit;font-size:18px;padding:13px 14px;border-radius:12px;border:2px solid rgba(255,255,255,.15);background:rgba(0,0,0,.35);color:#fff;outline:none}
+  input[type=text]:focus{border-color:var(--gold)}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  .chip{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.12);padding:8px 8px 8px 14px;border-radius:999px;font-weight:600}
+  .chip b{width:26px;height:26px;border-radius:50%;background:rgba(0,0,0,.35);display:grid;place-items:center;font-size:15px;cursor:pointer}
+  /* balls */
+  .ball{--c:#888;width:var(--s,64px);height:var(--s,64px);border-radius:50%;position:relative;display:grid;place-items:center;flex:none;
+    background:radial-gradient(circle at 32% 28%,#fff 0 6%,transparent 7%),
+      radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--c) 80%,#fff) 0,var(--c) 45%,color-mix(in srgb,var(--c) 55%,#000) 100%);
+    box-shadow:0 4px 10px rgba(0,0,0,.5);overflow:hidden}
+  .ball.stripe{background:radial-gradient(circle at 32% 28%,#fff 0 6%,transparent 7%),
+      linear-gradient(to bottom,#f4f4f0 0 22%,var(--c) 22% 78%,#f4f4f0 78% 100%)}
+  .ball i{font-style:normal;width:46%;height:46%;border-radius:50%;background:#fff;color:#111;display:grid;place-items:center;font-weight:800;font-size:calc(var(--s,64px)*.26);position:relative;z-index:1}
+  .ball.big{--s:170px}
+  .ball.big i{font-size:60px}
+  /* reveal */
+  .center{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center}
+  .name{font-size:34px;font-weight:800}
+  .secret{width:100%;min-height:230px;display:grid;place-items:center;border-radius:22px;background:rgba(0,0,0,.35);border:3px dashed rgba(255,255,255,.2);font-size:18px;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+  .progress{opacity:.7;font-size:14px}
+  /* game */
+  .rack{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;justify-items:center}
+  .rack button{padding:0;background:none;box-shadow:none;border-radius:50%;--s:clamp(48px,15vw,70px)}
+  .rack button.gone{opacity:.28;filter:grayscale(1)}
+  .rack button.gone::after{content:"";position:absolute}
+  .players{display:flex;flex-direction:column;gap:8px}
+  .pl{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:14px;background:rgba(0,0,0,.28);font-weight:600;font-size:18px}
+  .pl.out{opacity:.55}
+  .pl.out .pn{text-decoration:line-through}
+  .pl .tag{margin-left:auto;font-size:13px;opacity:.9;display:flex;align-items:center;gap:6px}
+  .pl .ball{--s:30px}
+  .pl .ball i{font-size:10px}
+  /* modal */
+  .modal{position:fixed;inset:0;background:rgba(0,0,0,.7);display:grid;place-items:center;padding:20px;z-index:10;animation:fade .15s}
+  .modal .box{background:#17382c;border-radius:22px;padding:24px;width:100%;max-width:380px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:14px;border:2px solid rgba(255,255,255,.12)}
+  .modal .row{width:100%}.modal .row button{flex:1}
+  @keyframes fade{from{opacity:0}}
+  @keyframes pop{from{transform:scale(.3) rotate(-20deg);opacity:0}}
+  .pop{animation:pop .35s cubic-bezier(.2,1.4,.4,1)}
+  .trophy{font-size:80px}
+  .foot{display:flex;gap:8px}.foot button{flex:1;font-size:15px;padding:11px}
+  .hidden{display:none!important}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+const COLORS={1:'#f6c915',2:'#1f4fd1',3:'#d62828',4:'#6a2c91',5:'#f57c00',6:'#1b8a3b',7:'#8a1c2b',8:'#161616'};
+const colorOf=n=>COLORS[n<=8?n:n-8];
+const ball=(n,extra='')=>`<div class="ball ${n>8?'stripe':''} ${extra}" style="--c:${colorOf(n)}"><i>${n}</i></div>`;
+const $app=document.getElementById('app');
+const KEY='pool-elim-v1';
+let S=load()||fresh();
+
+function fresh(){return{phase:'setup',names:[],players:[],revealIdx:0,pocketed:[],history:[],winner:null}}
+function load(){try{return JSON.parse(localStorage.getItem(KEY))}catch(e){return null}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function esc(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=crypto.getRandomValues(new Uint32Array(1))[0]%(i+1);[a[i],a[j]]=[a[j],a[i]]}return a}
+
+function render(){
+  save();
+  ({setup,reveal,game,over:game}[S.phase]||setup)();
+  document.title=S.phase==='game'?'Pool – game on':'Pool Elimination';
+}
+
+/* ---------- 1. setup ---------- */
+function setup(){
+  $app.innerHTML=`
+    <h1>🎱 Pool Elimination</h1>
+    <p class="sub">Add everyone playing (2–15). Each gets a secret ball.</p>
+    <div class="card">
+      <form class="row" id="f"><input type="text" id="n" placeholder="Player name" maxlength="16" autocomplete="off" enterkeyhint="done"><button>Add</button></form>
+      <div class="chips" id="chips"></div>
+    </div>
+    <button id="go" style="font-size:20px;padding:18px">Deal the balls</button>
+    ${S.players.length?'<button class="ghost" id="resume">Resume previous game</button>':''}
+  `;
+  const chips=()=>{
+    document.getElementById('chips').innerHTML=S.names.map((n,i)=>`<div class="chip">${esc(n)}<b data-i="${i}">×</b></div>`).join('')||'<span class="progress">No players yet</span>';
+    document.getElementById('go').disabled=S.names.length<2;
+  };
+  chips();
+  const inp=document.getElementById('n');
+  document.getElementById('f').onsubmit=e=>{
+    e.preventDefault();
+    const v=inp.value.trim();
+    if(v&&S.names.length<15&&!S.names.some(x=>x.toLowerCase()===v.toLowerCase())){S.names.push(v);save()}
+    inp.value='';chips();inp.focus();
+  };
+  document.getElementById('chips').onclick=e=>{const i=e.target.dataset.i;if(i!==undefined){S.names.splice(+i,1);save();chips()}};
+  document.getElementById('go').onclick=deal;
+  const r=document.getElementById('resume');
+  if(r)r.onclick=()=>{S.phase=S.winner!=null?'over':(S.revealIdx>=S.players.length?'game':'reveal');render()};
+}
+
+function deal(){
+  const nums=shuffle([...Array(15)].map((_,i)=>i+1));
+  S.players=shuffle(S.names.map((name,i)=>({name,num:nums[i],out:false})));
+  S.phase='reveal';S.revealIdx=0;S.pocketed=[];S.history=[];S.winner=null;render();
+}
+function keepNames(){const names=S.players.length?S.players.map(p=>p.name):S.names;S=fresh();S.names=names}
+
+/* ---------- 2. pass-the-phone reveal ---------- */
+function reveal(){
+  const p=S.players[S.revealIdx];
+  if(!p){S.phase='game';return render()}
+  let shown=false;
+  $app.innerHTML=`
+    <div class="progress" style="text-align:center">Player ${S.revealIdx+1} of ${S.players.length}</div>
+    <div class="center">
+      <div>Pass the phone to</div>
+      <div class="name">${esc(p.name)}</div>
+      <div class="secret" id="sec"><span>👀 Only ${esc(p.name)} should look.<br>Tap to reveal your ball.</span></div>
+      <button id="next" class="hidden" style="width:100%;font-size:20px;padding:18px"></button>
+    </div>`;
+  const sec=document.getElementById('sec'),nx=document.getElementById('next');
+  sec.onclick=()=>{
+    if(shown)return;shown=true;
+    sec.style.border='3px solid transparent';
+    sec.innerHTML=`<div class="pop" style="display:flex;flex-direction:column;align-items:center;gap:10px">${ball(p.num,'big')}<div style="font-size:22px;font-weight:800">Your ball: ${p.num}</div><div class="progress">Remember it, then hide it.</div></div>`;
+    nx.textContent=S.revealIdx+1<S.players.length?'Got it – hide & pass on':'Got it – start the game';
+    nx.classList.remove('hidden');
+  };
+  nx.onclick=()=>{S.revealIdx++;render()};
+}
+
+/* ---------- 3. game ---------- */
+const alive=()=>S.players.filter(p=>!p.out);
+function game(){
+  const over=S.phase==='over';
+  $app.innerHTML=`
+    <h2>🎱 ${over?'Game over':'Game on'}</h2>
+    <p class="sub">${over?'':'A ball dropped in a pocket? Tap it.'}</p>
+    <div class="rack">${[...Array(15)].map((_,i)=>{const n=i+1;return `<button data-n="${n}" class="${S.pocketed.includes(n)?'gone':''}" ${over||S.pocketed.includes(n)?'disabled':''}>${ball(n)}</button>`}).join('')}</div>
+    <div class="players">${S.players.map((p,i)=>`
+      <div class="pl ${p.out?'out':''}">
+        <span class="pn">${esc(p.name)}</span>
+        <span class="tag">${p.out?`${ball(p.num)} out`:(over?'🏆':'in')}</span>
+      </div>`).join('')}</div>
+    <div class="foot"><button class="ghost" id="undo" ${S.history.length?'':'disabled'}>↩ Undo</button><button class="ghost" id="new">New game</button></div>
+  `;
+  if(!over){
+    document.querySelector('.rack').onclick=e=>{const b=e.target.closest('button[data-n]');if(b)pocket(+b.dataset.n)};
+  }
+  document.getElementById('undo').onclick=undo;
+  document.getElementById('new').onclick=()=>confirmBox('Start a new game?','Same players are kept; balls get re-dealt.','New game',()=>{keepNames();render()});
+  if(over)showWinner();
+}
+function pocket(n){
+  // step 1: ask first, reveal nothing
+  const m=document.createElement('div');m.className='modal';
+  m.innerHTML=`
+    <div class="box pop">${ball(n,'big')}
+      <div class="name" style="font-size:26px">Ball ${n} in the pocket?</div>
+      <div class="sub">Tap Yes only if it really dropped.</div>
+      <div class="row"><button class="ghost" data-a="c">No, mistake</button><button data-a="ok">Yes</button></div>
+    </div>`;
+  m.onclick=e=>{
+    const a=e.target.dataset.a;if(!a&&e.target!==m)return;
+    m.remove();
+    if(a==='ok')eliminate(n);
+  };
+  document.body.appendChild(m);
+}
+function eliminate(n){
+  const owner=S.players.find(p=>p.num===n);
+  S.history.push(JSON.stringify({players:S.players,pocketed:S.pocketed,phase:S.phase,winner:S.winner}));
+  S.pocketed.push(n);
+  if(owner){
+    owner.out=true;
+    const left=alive();
+    if(left.length<=1){S.winner=S.players.indexOf(left[0]);S.phase='over'}
+  }
+  render();
+  if(S.phase==='over')return; // final elimination: winner screen only
+  // step 2: reveal who it was (on top of the winner screen if game ended)
+  const m=document.createElement('div');m.className='modal';
+  m.innerHTML=owner?`
+    <div class="box pop">${ball(n,'big')}
+      <div style="font-size:15px;opacity:.8">Ball ${n} belonged to</div>
+      <div class="name">${esc(owner.name)}</div>
+      <div style="font-size:22px;font-weight:800;color:var(--bad)">💀 ${esc(owner.name)} is OUT</div>
+      <button data-a="ok" style="width:100%">OK</button>
+    </div>`:`
+    <div class="box pop">${ball(n,'big')}
+      <div class="name" style="font-size:24px">Nobody's ball</div>
+      <div class="sub">Ball ${n} wasn't dealt to anyone. No one is out.</div>
+      <button data-a="ok" style="width:100%">OK</button>
+    </div>`;
+  m.onclick=e=>{if(e.target.dataset.a||e.target===m)m.remove()};
+  document.body.appendChild(m);
+}
+function undo(){
+  const h=S.history.pop();if(!h)return;
+  Object.assign(S,JSON.parse(h));render();
+}
+function showWinner(){
+  const w=S.players[S.winner];
+  const m=document.createElement('div');m.className='modal';
+  m.innerHTML=`<div class="box pop"><div class="trophy">🏆</div><div style="opacity:.8">Last one standing</div><div class="name">${esc(w.name)}</div>${ball(w.num,'big')}<div class="row"><button class="ghost" data-a="x">Close</button><button data-a="n">Play again</button></div></div>`;
+  m.onclick=e=>{
+    const a=e.target.dataset.a;
+    if(a==='n'){document.querySelectorAll('.modal').forEach(x=>x.remove());keepNames();render()}
+    else if(a==='x'||e.target===m)m.remove();
+  };
+  document.body.appendChild(m);
+  confetti();
+}
+function confirmBox(t,s,ok,fn){
+  const m=document.createElement('div');m.className='modal';
+  m.innerHTML=`<div class="box"><div class="name" style="font-size:24px">${t}</div><div class="sub">${s}</div><div class="row"><button class="ghost" data-a="c">Cancel</button><button class="danger" data-a="ok">${ok}</button></div></div>`;
+  m.onclick=e=>{const a=e.target.dataset.a;if(!a&&e.target!==m)return;m.remove();if(a==='ok')fn()};
+  document.body.appendChild(m);
+}
+function confetti(){
+  const c=document.createElement('canvas');c.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:20';
+  document.body.appendChild(c);const x=c.getContext('2d');c.width=innerWidth;c.height=innerHeight;
+  const P=[...Array(120)].map(()=>({x:Math.random()*c.width,y:-Math.random()*c.height*.6,v:2+Math.random()*4,r:3+Math.random()*5,h:Math.random()*360,s:Math.random()*2-1}));
+  let f=0;(function t(){x.clearRect(0,0,c.width,c.height);P.forEach(p=>{p.y+=p.v;p.x+=p.s;x.fillStyle=`hsl(${p.h},90%,60%)`;x.fillRect(p.x,p.y,p.r,p.r*1.6)});
+    if(++f<260)requestAnimationFrame(t);else c.remove()})();
+}
+render();
+</script>
+</body>
+</html>
