@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
@@ -13,7 +13,7 @@
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{margin:0;height:100%;background:radial-gradient(circle at 50% 0%,var(--felt) 0%,var(--felt-d) 70%) fixed;color:var(--ink);
     font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;overscroll-behavior:none}
-  #app{max-width:520px;margin:0 auto;min-height:100%;padding:max(16px,env(safe-area-inset-top)) 16px max(20px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px}
+  #app{max-width:520px;margin:0 auto;min-height:100%;padding:calc(max(16px,env(safe-area-inset-top)) + 34px) 16px max(20px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px}
   h1{margin:6px 0 0;font-size:28px;letter-spacing:.5px;text-align:center}
   h2{margin:0;font-size:22px;text-align:center}
   .sub{text-align:center;opacity:.8;margin:0}
@@ -53,7 +53,7 @@
   .pl{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:14px;background:rgba(0,0,0,.28);font-weight:600;font-size:18px}
   .pl.out{opacity:.55}
   .pl.out .pn{text-decoration:line-through}
-  .pl .tag{margin-left:auto;font-size:13px;opacity:.9;display:flex;align-items:center;gap:6px}
+  .pl .tag{margin-inline-start:auto;font-size:13px;opacity:.9;display:flex;align-items:center;gap:6px}
   .pl .ball{--s:30px}
   .pl .ball i{font-size:10px}
   /* modal */
@@ -66,9 +66,11 @@
   .trophy{font-size:80px}
   .foot{display:flex;gap:8px}.foot button{flex:1;font-size:15px;padding:11px}
   .hidden{display:none!important}
+  #lang{position:fixed;top:max(10px,env(safe-area-inset-top));inset-inline-end:12px;z-index:30;padding:6px 12px;font-size:14px;border-radius:999px}
 </style>
 </head>
 <body>
+<button id="lang" class="ghost" onclick="toggleLang()"></button>
 <div id="app"></div>
 <script>
 const COLORS={1:'#f6c915',2:'#1f4fd1',3:'#d62828',4:'#6a2c91',5:'#f57c00',6:'#1b8a3b',7:'#8a1c2b',8:'#161616'};
@@ -76,6 +78,28 @@ const colorOf=n=>COLORS[n<=8?n:n-8];
 const ball=(n,extra='')=>`<div class="ball ${n>8?'stripe':''} ${extra}" style="--c:${colorOf(n)}"><i>${n}</i></div>`;
 const $app=document.getElementById('app');
 const KEY='pool-elim-v1';
+const TX={
+ he:{title:'ביליארד – מי נשאר?',sub:'הוסיפו את כל השחקנים (2–15). כל אחד מקבל כדור סודי.',ph:'שם שחקן',add:'הוסף',none:'אין שחקנים עדיין',deal:'חלקו כדורים',resume:'המשך משחק קודם',
+  pi:(i,n)=>`שחקן ${i} מתוך ${n}`,pass:'מעבירים את הטלפון אל',only:n=>`👀 רק ${n} מסתכל/ת.<br>לחצו כדי לגלות את הכדור שלכם.`,yours:n=>`הכדור שלך: ${n}`,remember:'זכרו אותו, ואז הסתירו.',
+  hide:'הבנתי – להסתיר ולהעביר הלאה',start:'הבנתי – מתחילים את המשחק',on:'המשחק בעיצומו',over:'המשחק נגמר',tap:'כדור נכנס לחור? לחצו עליו.',
+  inn:'במשחק',out:'הודח',undo:'↩ ביטול',newg:'משחק חדש',newq:'להתחיל משחק חדש?',newd:'אותם שחקנים, והכדורים יחולקו מחדש.',cancel:'ביטול',
+  inq:n=>`כדור ${n} נכנס לחור?`,inh:'לחצו "כן" רק אם הוא באמת נכנס.',mist:'לא, טעות',yes:'כן',
+  belonged:n=>`כדור ${n} היה של`,isout:n=>`💀 ${n} הודח/ה`,nobody:'הכדור של אף אחד',nobodyd:n=>`כדור ${n} לא חולק לאף שחקן. אף אחד לא הודח.`,ok:'אישור',
+  last:'האחרון שנשאר',close:'סגור',again:'שחקו שוב',lang:'English'},
+ en:{title:'Pool Elimination',sub:'Add everyone playing (2–15). Each gets a secret ball.',ph:'Player name',add:'Add',none:'No players yet',deal:'Deal the balls',resume:'Resume previous game',
+  pi:(i,n)=>`Player ${i} of ${n}`,pass:'Pass the phone to',only:n=>`👀 Only ${n} should look.<br>Tap to reveal your ball.`,yours:n=>`Your ball: ${n}`,remember:'Remember it, then hide it.',
+  hide:'Got it – hide & pass on',start:'Got it – start the game',on:'Game on',over:'Game over',tap:'A ball dropped in a pocket? Tap it.',
+  inn:'in',out:'out',undo:'↩ Undo',newg:'New game',newq:'Start a new game?',newd:'Same players are kept; balls get re-dealt.',cancel:'Cancel',
+  inq:n=>`Ball ${n} in the pocket?`,inh:'Tap Yes only if it really dropped.',mist:'No, mistake',yes:'Yes',
+  belonged:n=>`Ball ${n} belonged to`,isout:n=>`💀 ${n} is OUT`,nobody:"Nobody's ball",nobodyd:n=>`Ball ${n} wasn't dealt to anyone. No one is out.`,ok:'OK',
+  last:'Last one standing',close:'Close',again:'Play again',lang:'עברית'}
+};
+let LANG='he';try{LANG=localStorage.getItem('pool-lang')||'he'}catch(e){}
+const t=(k,...a)=>{const v=TX[LANG][k];return typeof v==='function'?v(...a):v};
+function applyLang(){document.documentElement.lang=LANG;document.documentElement.dir=LANG==='he'?'rtl':'ltr';
+  const b=document.getElementById('lang');b.textContent=t('lang');}
+function toggleLang(){LANG=LANG==='he'?'en':'he';try{localStorage.setItem('pool-lang',LANG)}catch(e){}
+  document.querySelectorAll('.modal').forEach(x=>x.remove());render();}
 let S=load()||fresh();
 
 function fresh(){return{phase:'setup',names:[],players:[],revealIdx:0,pocketed:[],history:[],winner:null}}
@@ -85,25 +109,25 @@ function esc(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt
 function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=crypto.getRandomValues(new Uint32Array(1))[0]%(i+1);[a[i],a[j]]=[a[j],a[i]]}return a}
 
 function render(){
-  save();
+  save();applyLang();
   ({setup,reveal,game,over:game}[S.phase]||setup)();
-  document.title=S.phase==='game'?'Pool – game on':'Pool Elimination';
+  document.title=t('title');
 }
 
 /* ---------- 1. setup ---------- */
 function setup(){
   $app.innerHTML=`
-    <h1>🎱 Pool Elimination</h1>
-    <p class="sub">Add everyone playing (2–15). Each gets a secret ball.</p>
+    <h1>🎱 ${t('title')}</h1>
+    <p class="sub">${t('sub')}</p>
     <div class="card">
-      <form class="row" id="f"><input type="text" id="n" placeholder="Player name" maxlength="16" autocomplete="off" enterkeyhint="done"><button>Add</button></form>
+      <form class="row" id="f"><input type="text" id="n" placeholder="${t('ph')}" maxlength="16" autocomplete="off" enterkeyhint="done"><button>${t('add')}</button></form>
       <div class="chips" id="chips"></div>
     </div>
-    <button id="go" style="font-size:20px;padding:18px">Deal the balls</button>
-    ${S.players.length?'<button class="ghost" id="resume">Resume previous game</button>':''}
+    <button id="go" style="font-size:20px;padding:18px">${t('deal')}</button>
+    ${S.players.length?`<button class="ghost" id="resume">${t('resume')}</button>`:''}
   `;
   const chips=()=>{
-    document.getElementById('chips').innerHTML=S.names.map((n,i)=>`<div class="chip">${esc(n)}<b data-i="${i}">×</b></div>`).join('')||'<span class="progress">No players yet</span>';
+    document.getElementById('chips').innerHTML=S.names.map((n,i)=>`<div class="chip">${esc(n)}<b data-i="${i}">×</b></div>`).join('')||`<span class="progress">${t('none')}</span>`;
     document.getElementById('go').disabled=S.names.length<2;
   };
   chips();
@@ -133,19 +157,19 @@ function reveal(){
   if(!p){S.phase='game';return render()}
   let shown=false;
   $app.innerHTML=`
-    <div class="progress" style="text-align:center">Player ${S.revealIdx+1} of ${S.players.length}</div>
+    <div class="progress" style="text-align:center">${t('pi',S.revealIdx+1,S.players.length)}</div>
     <div class="center">
-      <div>Pass the phone to</div>
+      <div>${t('pass')}</div>
       <div class="name">${esc(p.name)}</div>
-      <div class="secret" id="sec"><span>👀 Only ${esc(p.name)} should look.<br>Tap to reveal your ball.</span></div>
+      <div class="secret" id="sec"><span>${t('only',esc(p.name))}</span></div>
       <button id="next" class="hidden" style="width:100%;font-size:20px;padding:18px"></button>
     </div>`;
   const sec=document.getElementById('sec'),nx=document.getElementById('next');
   sec.onclick=()=>{
     if(shown)return;shown=true;
     sec.style.border='3px solid transparent';
-    sec.innerHTML=`<div class="pop" style="display:flex;flex-direction:column;align-items:center;gap:10px">${ball(p.num,'big')}<div style="font-size:22px;font-weight:800">Your ball: ${p.num}</div><div class="progress">Remember it, then hide it.</div></div>`;
-    nx.textContent=S.revealIdx+1<S.players.length?'Got it – hide & pass on':'Got it – start the game';
+    sec.innerHTML=`<div class="pop" style="display:flex;flex-direction:column;align-items:center;gap:10px">${ball(p.num,'big')}<div style="font-size:22px;font-weight:800">${t('yours',p.num)}</div><div class="progress">${t('remember')}</div></div>`;
+    nx.textContent=S.revealIdx+1<S.players.length?t('hide'):t('start');
     nx.classList.remove('hidden');
   };
   nx.onclick=()=>{S.revealIdx++;render()};
@@ -156,21 +180,21 @@ const alive=()=>S.players.filter(p=>!p.out);
 function game(){
   const over=S.phase==='over';
   $app.innerHTML=`
-    <h2>🎱 ${over?'Game over':'Game on'}</h2>
-    <p class="sub">${over?'':'A ball dropped in a pocket? Tap it.'}</p>
+    <h2>🎱 ${over?t('over'):t('on')}</h2>
+    <p class="sub">${over?'':t('tap')}</p>
     <div class="rack">${[...Array(15)].map((_,i)=>{const n=i+1;return `<button data-n="${n}" class="${S.pocketed.includes(n)?'gone':''}" ${over||S.pocketed.includes(n)?'disabled':''}>${ball(n)}</button>`}).join('')}</div>
     <div class="players">${S.players.map((p,i)=>`
       <div class="pl ${p.out?'out':''}">
         <span class="pn">${esc(p.name)}</span>
-        <span class="tag">${p.out?`${ball(p.num)} out`:(over?'🏆':'in')}</span>
+        <span class="tag">${p.out?`${ball(p.num)} ${t('out')}`:(over?'🏆':t('inn'))}</span>
       </div>`).join('')}</div>
-    <div class="foot"><button class="ghost" id="undo" ${S.history.length?'':'disabled'}>↩ Undo</button><button class="ghost" id="new">New game</button></div>
+    <div class="foot"><button class="ghost" id="undo" ${S.history.length?'':'disabled'}>${t('undo')}</button><button class="ghost" id="new">${t('newg')}</button></div>
   `;
   if(!over){
     document.querySelector('.rack').onclick=e=>{const b=e.target.closest('button[data-n]');if(b)pocket(+b.dataset.n)};
   }
   document.getElementById('undo').onclick=undo;
-  document.getElementById('new').onclick=()=>confirmBox('Start a new game?','Same players are kept; balls get re-dealt.','New game',()=>{keepNames();render()});
+  document.getElementById('new').onclick=()=>confirmBox(t('newq'),t('newd'),t('newg'),()=>{keepNames();render()});
   if(over)showWinner();
 }
 function pocket(n){
@@ -178,9 +202,9 @@ function pocket(n){
   const m=document.createElement('div');m.className='modal';
   m.innerHTML=`
     <div class="box pop">${ball(n,'big')}
-      <div class="name" style="font-size:26px">Ball ${n} in the pocket?</div>
-      <div class="sub">Tap Yes only if it really dropped.</div>
-      <div class="row"><button class="ghost" data-a="c">No, mistake</button><button data-a="ok">Yes</button></div>
+      <div class="name" style="font-size:26px">${t('inq',n)}</div>
+      <div class="sub">${t('inh')}</div>
+      <div class="row"><button class="ghost" data-a="c">${t('mist')}</button><button data-a="ok">${t('yes')}</button></div>
     </div>`;
   m.onclick=e=>{
     const a=e.target.dataset.a;if(!a&&e.target!==m)return;
@@ -204,15 +228,15 @@ function eliminate(n){
   const m=document.createElement('div');m.className='modal';
   m.innerHTML=owner?`
     <div class="box pop">${ball(n,'big')}
-      <div style="font-size:15px;opacity:.8">Ball ${n} belonged to</div>
+      <div style="font-size:15px;opacity:.8">${t('belonged',n)}</div>
       <div class="name">${esc(owner.name)}</div>
-      <div style="font-size:22px;font-weight:800;color:var(--bad)">💀 ${esc(owner.name)} is OUT</div>
-      <button data-a="ok" style="width:100%">OK</button>
+      <div style="font-size:22px;font-weight:800;color:var(--bad)">${t('isout',esc(owner.name))}</div>
+      <button data-a="ok" style="width:100%">${t('ok')}</button>
     </div>`:`
     <div class="box pop">${ball(n,'big')}
-      <div class="name" style="font-size:24px">Nobody's ball</div>
-      <div class="sub">Ball ${n} wasn't dealt to anyone. No one is out.</div>
-      <button data-a="ok" style="width:100%">OK</button>
+      <div class="name" style="font-size:24px">${t('nobody')}</div>
+      <div class="sub">${t('nobodyd',n)}</div>
+      <button data-a="ok" style="width:100%">${t('ok')}</button>
     </div>`;
   m.onclick=e=>{if(e.target.dataset.a||e.target===m)m.remove()};
   document.body.appendChild(m);
@@ -224,7 +248,7 @@ function undo(){
 function showWinner(){
   const w=S.players[S.winner];
   const m=document.createElement('div');m.className='modal';
-  m.innerHTML=`<div class="box pop"><div class="trophy">🏆</div><div style="opacity:.8">Last one standing</div><div class="name">${esc(w.name)}</div>${ball(w.num,'big')}<div class="row"><button class="ghost" data-a="x">Close</button><button data-a="n">Play again</button></div></div>`;
+  m.innerHTML=`<div class="box pop"><div class="trophy">🏆</div><div style="opacity:.8">${t('last')}</div><div class="name">${esc(w.name)}</div>${ball(w.num,'big')}<div class="row"><button class="ghost" data-a="x">${t('close')}</button><button data-a="n">${t('again')}</button></div></div>`;
   m.onclick=e=>{
     const a=e.target.dataset.a;
     if(a==='n'){document.querySelectorAll('.modal').forEach(x=>x.remove());keepNames();render()}
@@ -235,7 +259,7 @@ function showWinner(){
 }
 function confirmBox(t,s,ok,fn){
   const m=document.createElement('div');m.className='modal';
-  m.innerHTML=`<div class="box"><div class="name" style="font-size:24px">${t}</div><div class="sub">${s}</div><div class="row"><button class="ghost" data-a="c">Cancel</button><button class="danger" data-a="ok">${ok}</button></div></div>`;
+  m.innerHTML=`<div class="box"><div class="name" style="font-size:24px">${t}</div><div class="sub">${s}</div><div class="row"><button class="ghost" data-a="c">${t('cancel')}</button><button class="danger" data-a="ok">${ok}</button></div></div>`;
   m.onclick=e=>{const a=e.target.dataset.a;if(!a&&e.target!==m)return;m.remove();if(a==='ok')fn()};
   document.body.appendChild(m);
 }
